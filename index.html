@@ -4,12 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gomekin - Pueblo Aónikenk</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪶</text></svg>">
 <style>
 body { font-family: Arial, sans-serif; margin: 0; padding: 12px; background: #f4efe6; color: #333; }
 .main-wrapper { max-width: 600px; margin: auto; display: flex; flex-direction: column; gap: 14px; }
 .video-box { position: relative; width: 320px; height: 320px; margin: auto; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 12px rgba(0,0,0,0.15); background: #d5c7b2; cursor: pointer; }
-.video-box img.foto-reposo { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block; z-index: 2; transition: opacity 0.25s ease; pointer-events: none; }
-.video-box video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block; z-index: 1; pointer-events: none; }
+.video-box video, .video-box img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; transition: opacity 0.25s ease; }
+.video-box img { z-index: 2; opacity: 1; }
+.video-box video { z-index: 1; }
 .btn-play-overlay { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 3; background: rgba(107, 68, 35, 0.92); color: #fff; border: 1.5px solid #e0c097; padding: 8px 16px; border-radius: 22px; font-size: 13px; font-weight: bold; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.3); transition: opacity 0.3s ease; }
 .video-box:hover .btn-play-overlay { background: #6b4423; }
 .chat-container { width: 100%; background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; height: 460px; }
@@ -43,7 +45,7 @@ input { flex: 1; padding: 10px 14px; border: 1px solid #ccc; border-radius: 20px
 <body>
 <div class="main-wrapper">
   <div class="video-box" id="video-box" onclick="alternarVideo()">
-    <img id="foto-reposo" class="foto-reposo" src="" alt="Gomekin">
+    <img id="foto-reposo" src="" alt="Gomekin">
     <video id="video-bienvenida" playsinline preload="auto"></video>
     <div id="btn-overlay" class="btn-play-overlay">▶ Escuchar saludo</div>
   </div>
@@ -67,39 +69,29 @@ input { flex: 1; padding: 10px 14px; border: 1px solid #ccc; border-radius: 20px
 </div>
 
 <script>
-const GAS_URL = "https://script.google.com/macros/s/AKfycbws0b-Dj7UsLKrGQHadJy-G29z_759HWXrWWmsfz0QU8UzJFfSg5EIN15crgfdBw7FzUQ/exec";
-const BASE_GITHUB = "https://raw.githubusercontent.com/profesorneiman-ops/Gomekin/main/";
-const AVATAR_URL = BASE_GITHUB + "Gomekin.png";
-const VIDEO_URL = BASE_GITHUB + "bienvenida.mp4";
-const SALUDO_INICIAL = "K'éenk (hola), viajero. Soy Gomekin. ¿Sobre qué aspecto de nuestra vida en la estepa te gustaría conversar?";
+var APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbws0b-Dj7UsLKrGQHadJy-G29z_759HWXrWWmsfz0QU8UzJFfSg5EIN15crgfdBw7FzUQ/exec";
+var BASE_GITHUB = "https://raw.githubusercontent.com/profesorneiman-ops/Gomekin/main/";
+var AVATAR_URL = BASE_GITHUB + "Gomekin.png";
+var VIDEO_URL = BASE_GITHUB + "bienvenida.mp4";
+var SALUDO_INICIAL = "K'éenk (hola), viajero. Soy Gomekin. ¿Sobre qué aspecto de nuestra vida en la estepa te gustaría conversar?";
 
-let vozActiva = true;
-let modoSaludo = true;
-const reproductor = new Audio();
-const cacheAudios = {};
-let avatarMensajeActual = null;
+var vozActiva = true;
+var modoSaludo = true;
+var reproductor = new Audio();
+var cacheAudios = {};
+var avatarMensajeActual = null;
 
 document.getElementById("header-avatar").src = AVATAR_URL;
-const fotoEl = document.getElementById("foto-reposo");
-const videoEl = document.getElementById("video-bienvenida");
-const overlayEl = document.getElementById("btn-overlay");
+var fotoEl = document.getElementById("foto-reposo");
+var videoEl = document.getElementById("video-bienvenida");
+var overlayEl = document.getElementById("btn-overlay");
 
 fotoEl.src = AVATAR_URL;
 videoEl.src = VIDEO_URL;
 
-function mostrarVideo(visible) {
-  fotoEl.style.opacity = visible ? "0" : "1";
+function mostrarVideo(activo) {
+  fotoEl.style.opacity = activo ? "0" : "1";
 }
-
-videoEl.onplay = function() {
-  mostrarVideo(true);
-};
-
-videoEl.onpause = function() {
-  if (videoEl.ended || videoEl.currentTime === 0) {
-    mostrarVideo(false);
-  }
-};
 
 function moverAvatarVideo(hablando) {
   if (hablando) {
@@ -108,9 +100,7 @@ function moverAvatarVideo(hablando) {
     videoEl.loop = true;
     overlayEl.style.display = "none";
     mostrarVideo(true);
-    videoEl.play().catch(function() {
-      mostrarVideo(false);
-    });
+    videoEl.play().catch(function() {});
   } else {
     videoEl.pause();
     videoEl.loop = false;
@@ -136,6 +126,7 @@ function alternarVideo() {
     });
   } else {
     videoEl.pause();
+    mostrarVideo(false);
     overlayEl.textContent = "▶ Continuar saludo";
     overlayEl.style.display = "block";
   }
@@ -238,6 +229,31 @@ function reproducirBase64(dataUrl, textoOriginal, imgMensaje) {
   });
 }
 
+function llamarBackend(payload, onOk, onErr) {
+  if (typeof google !== "undefined" && google.script && google.script.run) {
+    if (payload.accion === "audio") {
+      google.script.run
+        .withSuccessHandler(function(audioDataUrl) { onOk({ audio: audioDataUrl }); })
+        .withFailureHandler(onErr)
+        .generarAudioGoogleGratis(payload.texto);
+    } else {
+      google.script.run
+        .withSuccessHandler(function(respuesta) { onOk({ respuesta: respuesta }); })
+        .withFailureHandler(onErr)
+        .enviarMensajeAGemini(payload.historial);
+    }
+  } else {
+    fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) { onOk(data); })
+    .catch(function(err) { onErr(err); });
+  }
+}
+
 function hablarTexto(texto, forzar, imgMensaje) {
   if (!vozActiva && !forzar) return;
   detenerAudio();
@@ -245,25 +261,23 @@ function hablarTexto(texto, forzar, imgMensaje) {
     reproducirBase64(cacheAudios[texto], texto, imgMensaje);
     return;
   }
-
-  fetch(GAS_URL, {
-    method: "POST",
-    body: JSON.stringify({ accion: "audio", texto: texto })
-  })
-  .then(function(res) { return res.json(); })
-  .then(function(data) {
-    if (data.audio && data.audio.indexOf("data:audio") === 0) {
-      cacheAudios[texto] = data.audio;
-      if (vozActiva || forzar) {
-        reproducirBase64(data.audio, texto, imgMensaje);
+  llamarBackend(
+    { accion: "audio", texto: texto },
+    function(data) {
+      var audioDataUrl = data && data.audio;
+      if (audioDataUrl && audioDataUrl.indexOf("data:audio") === 0) {
+        cacheAudios[texto] = audioDataUrl;
+        if (vozActiva || forzar) {
+          reproducirBase64(audioDataUrl, texto, imgMensaje);
+        }
+      } else {
+        hablarConNavegador(texto, imgMensaje);
       }
-    } else {
+    },
+    function() {
       hablarConNavegador(texto, imgMensaje);
     }
-  })
-  .catch(function() {
-    hablarConNavegador(texto, imgMensaje);
-  });
+  );
 }
 
 var historial = [{ role: "model", parts: [{ text: SALUDO_INICIAL }] }];
@@ -312,39 +326,49 @@ agregarMensajeBot(SALUDO_INICIAL, false);
 var btnMic = document.getElementById("btn-mic");
 var inputTexto = document.getElementById("texto");
 var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+var enviandoVoz = false;
 
 if (SpeechRecognition) {
   var recognition = new SpeechRecognition();
   recognition.lang = "es-AR";
+  recognition.continuous = false;
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
+
   btnMic.addEventListener("click", function() {
     if (btnMic.classList.contains("escuchando")) {
       recognition.stop();
     } else {
+      enviandoVoz = false;
       detenerAudio();
       recognition.start();
     }
   });
+
   recognition.onstart = function() {
     btnMic.classList.add("escuchando");
     inputTexto.placeholder = "Escuchando... habla ahora";
   };
+
   recognition.onresult = function(event) {
-    inputTexto.value = event.results[0][0].transcript;
-    enviar();
+    if (enviandoVoz) return;
+    var res = event.results[event.results.length - 1];
+    if (res && res.isFinal) {
+      enviandoVoz = true;
+      inputTexto.value = res[0].transcript;
+      try { recognition.stop(); } catch (e) {}
+      enviar();
+    }
   };
+
   recognition.onend = function() {
     btnMic.classList.remove("escuchando");
     inputTexto.placeholder = "Escribe o habla tu pregunta...";
   };
-  recognition.onerror = function(event) {
+
+  recognition.onerror = function() {
     btnMic.classList.remove("escuchando");
-    if (event.error === "not-allowed") {
-      inputTexto.placeholder = "Permiso denegado: habilita el micrófono en Chrome.";
-    } else {
-      inputTexto.placeholder = "No se pudo escuchar. Intenta de nuevo.";
-    }
+    inputTexto.placeholder = "No se pudo escuchar. Intenta de nuevo.";
   };
 } else {
   btnMic.style.display = "none";
@@ -355,7 +379,7 @@ function enviar() {
   var btn = document.getElementById("btn");
   var chat = document.getElementById("chat");
   var mensaje = input.value.trim();
-  if (!mensaje) return;
+  if (!mensaje || input.disabled) return;
   detenerAudio();
   var userDiv = document.createElement("div");
   userDiv.className = "msg user";
@@ -368,29 +392,24 @@ function enviar() {
   chat.scrollTop = chat.scrollHeight;
   historial.push({ role: "user", parts: [{ text: mensaje }] });
 
-  fetch(GAS_URL, {
-    method: "POST",
-    body: JSON.stringify({ historial: historial })
-  })
-  .then(function(res) { return res.json(); })
-  .then(function(data) {
-    if (data.respuesta) {
-      agregarMensajeBot(data.respuesta, true);
-      historial.push({ role: "model", parts: [{ text: data.respuesta }] });
-    } else {
-      agregarMensajeBot("Error: " + (data.error || "Respuesta vacía"), false);
+  llamarBackend(
+    { accion: "chat", historial: historial },
+    function(data) {
+      var respuesta = (data && data.respuesta) ? data.respuesta : "No pude obtener respuesta.";
+      agregarMensajeBot(respuesta, true);
+      historial.push({ role: "model", parts: [{ text: respuesta }] });
+      input.disabled = false;
+      btn.disabled = false;
+      btnMic.disabled = false;
+      input.focus();
+    },
+    function(error) {
+      agregarMensajeBot("Error de conexión: " + (error && error.message ? error.message : "intenta de nuevo."), false);
+      input.disabled = false;
+      btn.disabled = false;
+      btnMic.disabled = false;
     }
-    input.disabled = false;
-    btn.disabled = false;
-    btnMic.disabled = false;
-    input.focus();
-  })
-  .catch(function(error) {
-    agregarMensajeBot("Error de conexión: " + error.message, false);
-    input.disabled = false;
-    btn.disabled = false;
-    btnMic.disabled = false;
-  });
+  );
 }
 </script>
 </body>
