@@ -89,6 +89,13 @@ var overlayEl = document.getElementById("btn-overlay");
 fotoEl.src = AVATAR_URL;
 videoEl.src = VIDEO_URL;
 
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = function() {
+    window.speechSynthesis.getVoices();
+  };
+}
+
 function mostrarVideo(activo) {
   fotoEl.style.opacity = activo ? "0" : "1";
 }
@@ -188,6 +195,24 @@ function alternarVoz() {
   }
 }
 
+function elegirVozMasculina(voces) {
+  var nombresMasculinos = ["Tomas", "Tomás", "Alvaro", "Álvaro", "Pablo", "Raul", "Raúl", "Jorge", "Diego", "Carlos", "Miguel", "Antonio", "Male", "Hombre"];
+  var enEspanol = [];
+  for (var i = 0; i < voces.length; i++) {
+    if (voces[i].lang && voces[i].lang.toLowerCase().indexOf("es") === 0) {
+      enEspanol.push(voces[i]);
+    }
+  }
+  for (var j = 0; j < nombresMasculinos.length; j++) {
+    for (var k = 0; k < enEspanol.length; k++) {
+      if (enEspanol[k].name.indexOf(nombresMasculinos[j]) !== -1) {
+        return enEspanol[k];
+      }
+    }
+  }
+  return enEspanol.length > 0 ? enEspanol[0] : null;
+}
+
 function hablarConNavegador(texto, imgMensaje) {
   if (!("speechSynthesis" in window)) {
     activarAnimacionAvatar(false, null);
@@ -197,21 +222,12 @@ function hablarConNavegador(texto, imgMensaje) {
   var limpio = texto.split("*").join("");
   var utterance = new SpeechSynthesisUtterance(limpio);
   utterance.lang = "es-AR";
-  utterance.rate = 0.95;
-  utterance.pitch = 0.9;
+  utterance.rate = 0.92;
+  utterance.pitch = 0.72;
 
   var voces = window.speechSynthesis.getVoices();
-  var vozEsp = null;
-  for (var i = 0; i < voces.length; i++) {
-    if (voces[i].lang.indexOf("es-AR") !== -1) {
-      vozEsp = voces[i];
-      break;
-    }
-    if (!vozEsp && voces[i].lang.indexOf("es") !== -1) {
-      vozEsp = voces[i];
-    }
-  }
-  if (vozEsp) utterance.voice = vozEsp;
+  var vozElegida = elegirVozMasculina(voces);
+  if (vozElegida) utterance.voice = vozElegida;
 
   utterance.onstart = function() { activarAnimacionAvatar(true, imgMensaje); };
   utterance.onend = function() { activarAnimacionAvatar(false, null); };
@@ -224,6 +240,8 @@ function reproducirBase64(dataUrl, textoOriginal, imgMensaje) {
   if (!videoEl.paused && modoSaludo) videoEl.pause();
   avatarMensajeActual = imgMensaje;
   reproductor.src = dataUrl;
+  reproductor.preservesPitch = false;
+  reproductor.playbackRate = 0.88;
   reproductor.play().catch(function() {
     hablarConNavegador(textoOriginal, imgMensaje);
   });
