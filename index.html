@@ -80,6 +80,31 @@ var modoSaludo = true;
 var reproductor = new Audio();
 var cacheAudios = {};
 var avatarMensajeActual = null;
+var audioCtx = null;
+
+function activarFiltroGrave(elAudio) {
+  try {
+    if (!audioCtx) {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+      var source = audioCtx.createMediaElementSource(elAudio);
+      var lowShelf = audioCtx.createBiquadFilter();
+      lowShelf.type = "lowshelf";
+      lowShelf.frequency.value = 260;
+      lowShelf.gain.value = 10;
+      var highShelf = audioCtx.createBiquadFilter();
+      highShelf.type = "highshelf";
+      highShelf.frequency.value = 2800;
+      highShelf.gain.value = -8;
+      source.connect(lowShelf);
+      lowShelf.connect(highShelf);
+      highShelf.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  } catch (e) {}
+}
 
 document.getElementById("header-avatar").src = AVATAR_URL;
 var fotoEl = document.getElementById("foto-reposo");
@@ -222,8 +247,8 @@ function hablarConNavegador(texto, imgMensaje) {
   var limpio = texto.split("*").join("");
   var utterance = new SpeechSynthesisUtterance(limpio);
   utterance.lang = "es-AR";
-  utterance.rate = 0.88;
-  utterance.pitch = 0.58;
+  utterance.rate = 0.85;
+  utterance.pitch = 0.25;
 
   var voces = window.speechSynthesis.getVoices();
   var vozElegida = elegirVozMasculina(voces);
@@ -239,9 +264,10 @@ function hablarConNavegador(texto, imgMensaje) {
 function reproducirBase64(dataUrl, textoOriginal, imgMensaje) {
   if (!videoEl.paused && modoSaludo) videoEl.pause();
   avatarMensajeActual = imgMensaje;
+  activarFiltroGrave(reproductor);
   reproductor.src = dataUrl;
   reproductor.preservesPitch = false;
-  reproductor.playbackRate = 0.82;
+  reproductor.playbackRate = 0.74;
   reproductor.play().catch(function() {
     hablarConNavegador(textoOriginal, imgMensaje);
   });
