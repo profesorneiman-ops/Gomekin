@@ -222,8 +222,8 @@ function hablarConNavegador(texto, imgMensaje) {
   var limpio = texto.split("*").join("");
   var utterance = new SpeechSynthesisUtterance(limpio);
   utterance.lang = "es-AR";
-  utterance.rate = 0.92;
-  utterance.pitch = 0.72;
+  utterance.rate = 0.88;
+  utterance.pitch = 0.58;
 
   var voces = window.speechSynthesis.getVoices();
   var vozElegida = elegirVozMasculina(voces);
@@ -241,7 +241,7 @@ function reproducirBase64(dataUrl, textoOriginal, imgMensaje) {
   avatarMensajeActual = imgMensaje;
   reproductor.src = dataUrl;
   reproductor.preservesPitch = false;
-  reproductor.playbackRate = 0.88;
+  reproductor.playbackRate = 0.82;
   reproductor.play().catch(function() {
     hablarConNavegador(textoOriginal, imgMensaje);
   });
