@@ -247,7 +247,7 @@ function hablarConNavegador(texto, imgMensaje) {
   var limpio = texto.split("*").join("");
   var utterance = new SpeechSynthesisUtterance(limpio);
   utterance.lang = "es-AR";
-  utterance.rate = 0.85;
+  utterance.rate = 1.02;
   utterance.pitch = 0.25;
 
   var voces = window.speechSynthesis.getVoices();
@@ -267,7 +267,7 @@ function reproducirBase64(dataUrl, textoOriginal, imgMensaje) {
   activarFiltroGrave(reproductor);
   reproductor.src = dataUrl;
   reproductor.preservesPitch = false;
-  reproductor.playbackRate = 0.74;
+  reproductor.playbackRate = 0.88;
   reproductor.play().catch(function() {
     hablarConNavegador(textoOriginal, imgMensaje);
   });
